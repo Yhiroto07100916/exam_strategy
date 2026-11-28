@@ -1063,7 +1063,7 @@ def test_official_school_source_directory():
         }
         assert ("埼玉県", "私立") in source_pairs
         assert ("千葉県", "私立") in source_pairs
-        assert result["last_checked"] == "2026-11-17"
+        assert result["last_checked"] == "2026-11-29"
         urls = {item["url"] for item in result["official_sources"]}
         assert "https://www.kyoiku.metro.tokyo.lg.jp/admission/high_school/exam/boshuguide20261023" in urls
         assert "https://www.pref.kanagawa.jp/docs/dc4/nyusen/nyusen/kanagawa.html" in urls
@@ -1080,6 +1080,17 @@ def test_official_school_source_directory():
         ]["note"]
         assert "2026年11月13日" in sources_by_url[
             "https://www.pref.kanagawa.jp/docs/dc4/nyusen/nyusen/kanagawa.html"
+        ]["note"]
+
+        assert "2026年11月26日更新" in sources_by_url[
+            "https://www.pref.kanagawa.jp/docs/dc4/nyusen/nyusen/kanagawa.html"
+        ]["note"]
+        assert "2026年11月27日更新" in sources_by_url[
+            "https://www.pref.chiba.lg.jp/kyouiku/shidou/nyuushi/koukou/r9/"
+        ]["note"]
+        assert "https://www.pref.saitama.lg.jp/f2208/r9nyuushiqa.html" in urls
+        assert "2026年11月24日更新" in sources_by_url[
+            "https://www.pref.saitama.lg.jp/f2208/r9nyuushiqa.html"
         ]["note"]
         assert "2026年9月16日" in sources_by_url[
             "https://www.pref.saitama.lg.jp/f2208/r9nyuushi-senbatsuzisshinaiyou.html"

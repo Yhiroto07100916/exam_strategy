@@ -563,3 +563,80 @@ def test_cross_mode_ids_cannot_be_read_updated_or_deleted(tmp_path, monkeypatch)
         assert high_school_analysis["weak_units"][0]["unit"] == "二次関数"
         assert university_analysis["summary"][0]["latest_score"] == 140
         assert university_analysis["weak_units"][0]["unit"] == "数列"
+
+
+def test_settings_and_school_records_are_isolated_between_exam_modes(tmp_path, monkeypatch):
+    with make_client(tmp_path, monkeypatch) as client:
+        university_headers = {"X-Exam-Mode": "university"}
+        high_school_settings = {
+            "profile": {"label": "高校受験モード"},
+            "target": {
+                "school_name": "志望校A",
+                "subjects": {"数学": {"target_score": 70, "max_score": 100}},
+            },
+        }
+        university_settings = {
+            "profile": {"label": "大学受験モード"},
+            "target": {
+                "university": {"university_name": "志望大学B"},
+                "subjects": {"数学IA": {"target_score": 80, "max_score": 100}},
+            },
+        }
+
+        assert client.put("/api/settings", json=high_school_settings).status_code == 200
+        assert client.put(
+            "/api/settings",
+            headers=university_headers,
+            json=university_settings,
+        ).status_code == 200
+
+        school_payload = {
+            "name": "モード分離テスト高校",
+            "prefecture": "東京都",
+            "school_type": "公立",
+        }
+        high_school = client.post("/api/schools", json=school_payload)
+        university = client.post(
+            "/api/schools",
+            headers=university_headers,
+            json=school_payload,
+        )
+        assert high_school.status_code == 201
+        assert university.status_code == 201
+        assert high_school.json()["id"] != university.json()["id"]
+
+        rule_payload = {
+            "admission_year": 2027,
+            "course": "普通科",
+            "selection_type": "一般選抜",
+            "verification_status": "未確認",
+        }
+        high_school_rule = client.post(
+            f"/api/schools/{high_school.json()['id']}/rules",
+            json={**rule_payload, "notes": "高校受験モードのルール"},
+        )
+        university_rule = client.post(
+            f"/api/schools/{university.json()['id']}/rules",
+            headers=university_headers,
+            json={**rule_payload, "notes": "大学受験モード側の独立データ"},
+        )
+        assert high_school_rule.status_code == 201
+        assert university_rule.status_code == 201
+
+        assert client.get("/api/settings").json() == high_school_settings
+        assert client.get(
+            "/api/settings", headers=university_headers
+        ).json() == university_settings
+
+        high_school_records = client.get("/api/schools").json()
+        university_records = client.get(
+            "/api/schools", headers=university_headers
+        ).json()
+        assert len(high_school_records) == 1
+        assert len(university_records) == 1
+        assert high_school_records[0]["id"] == high_school.json()["id"]
+        assert university_records[0]["id"] == university.json()["id"]
+        assert high_school_records[0]["rules"][0]["notes"] == "高校受験モードのルール"
+        assert university_records[0]["rules"][0]["notes"] == (
+            "大学受験モード側の独立データ"
+        )

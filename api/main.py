@@ -453,7 +453,14 @@ class SchoolRuleInput(BaseModel):
     @field_validator("verified_on")
     @classmethod
     def validate_verified_date(cls, value: str | None) -> str | None:
-        return parse_date(value) if value else value
+        if not value:
+            return value
+        normalized = parse_date(value)
+        verified_date = date.fromisoformat(normalized)
+        today_in_japan = datetime.now(timezone(timedelta(hours=9))).date()
+        if verified_date > today_in_japan:
+            raise ValueError("確認日は日本時間の今日以前の日付を指定してください")
+        return normalized
 
     @model_validator(mode="after")
     def validate_verification(self):

@@ -2041,3 +2041,68 @@ def test_ocr_confirm_rolls_back_entire_batch_when_one_insert_fails(tmp_path, mon
             "OCR結果の保存に失敗しました。データは保存されていません"
         )
         assert client.get("/api/scores").json() == []
+
+
+def test_startup_migrates_legacy_question_schema_in_both_exam_modes_without_data_loss(
+    tmp_path, monkeypatch
+):
+    database = tmp_path / "exam_strategy.sqlite3"
+    university_database = database.with_name("university_" + database.name)
+    legacy_rows = [
+        (database, "high-school-legacy-question", "数学", "二次関数"),
+        (university_database, "university-legacy-question", "数学IA", "二次関数"),
+    ]
+
+    for path, item_id, subject, unit in legacy_rows:
+        with sqlite3.connect(path) as connection:
+            connection.execute("""
+                CREATE TABLE questions (
+                    id TEXT PRIMARY KEY, date TEXT, exam_name TEXT,
+                    subject TEXT NOT NULL, unit TEXT NOT NULL, correct INTEGER NOT NULL,
+                    points REAL, earned_points REAL
+                )
+            """)
+            connection.execute(
+                "INSERT INTO questions VALUES(?,?,?,?,?,?,?,?)",
+                (
+                    item_id,
+                    "2026-11-01",
+                    "移行前模試",
+                    subject,
+                    unit,
+                    1,
+                    10,
+                    8,
+                ),
+            )
+
+    monkeypatch.setattr(api, "DB", database)
+
+    with TestClient(api.app) as client:
+        for headers, expected_id, expected_subject in [
+            ({}, "high-school-legacy-question", "数学"),
+            (
+                {"X-Exam-Mode": "university"},
+                "university-legacy-question",
+                "数学IA",
+            ),
+        ]:
+            response = client.get("/api/questions", headers=headers)
+            assert response.status_code == 200
+            rows = response.json()
+            assert len(rows) == 1
+            assert rows[0]["id"] == expected_id
+            assert rows[0]["subject"] == expected_subject
+            assert rows[0]["unit"] == "二次関数"
+            assert rows[0]["correct"] == 1
+            assert rows[0]["points"] == 10
+            assert rows[0]["earned_points"] == 8
+            assert rows[0]["exam_type"] == "模試"
+
+    for path, *_ in legacy_rows:
+        with sqlite3.connect(path) as connection:
+            columns = {
+                row[1]
+                for row in connection.execute("PRAGMA table_info(questions)")
+            }
+        assert "exam_type" in columns

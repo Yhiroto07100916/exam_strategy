@@ -52,4 +52,7 @@ def test_university_target_allocation_rejects_duplicate_subjects(
         )
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "科目を重複して指定できません"
+    assert any(
+        "科目を重複して指定できません" in error["msg"]
+        for error in response.json()["detail"]
+    )

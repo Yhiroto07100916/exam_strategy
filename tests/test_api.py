@@ -2106,3 +2106,62 @@ def test_startup_migrates_legacy_question_schema_in_both_exam_modes_without_data
                 for row in connection.execute("PRAGMA table_info(questions)")
             }
         assert "exam_type" in columns
+
+
+
+def test_question_edit_switches_unit_analysis_from_count_to_points(tmp_path, monkeypatch):
+    with make_client(tmp_path, monkeypatch) as client:
+        first = client.post("/api/questions", json={
+            "date": "2026-10-01",
+            "exam_name": "10月模試",
+            "exam_type": "模試",
+            "subject": "数学",
+            "unit": "二次関数",
+            "correct": True,
+            "points": 10,
+            "earned_points": 5,
+        })
+        second = client.post("/api/questions", json={
+            "date": "2026-10-01",
+            "exam_name": "10月模試",
+            "exam_type": "模試",
+            "subject": "数学",
+            "unit": "二次関数",
+            "correct": False,
+            "points": None,
+            "earned_points": None,
+        })
+        assert first.status_code == 201
+        assert second.status_code == 201
+
+        before = client.get("/api/analysis").json()["weak_units"]
+        assert before == [{
+            "exam_type": "模試",
+            "subject": "数学",
+            "unit": "二次関数",
+            "questions": 2,
+            "accuracy": 50.0,
+            "calculation": "correct_count",
+        }]
+
+        updated = client.put(f"/api/questions/{second.json()['id']}", json={
+            "date": "2026-10-01",
+            "exam_name": "10月模試",
+            "exam_type": "模試",
+            "subject": "数学",
+            "unit": "二次関数",
+            "correct": True,
+            "points": 10,
+            "earned_points": 8,
+        })
+        assert updated.status_code == 200
+
+        after = client.get("/api/analysis").json()["weak_units"]
+        assert after == [{
+            "exam_type": "模試",
+            "subject": "数学",
+            "unit": "二次関数",
+            "questions": 2,
+            "accuracy": 65.0,
+            "calculation": "points",
+        }]

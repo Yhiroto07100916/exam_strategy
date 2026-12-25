@@ -50,7 +50,9 @@ def test_score_delete_refreshes_api_analysis_and_target_gap(tmp_path, monkeypatc
             row for row in before["summary"] if row["subject"] == "数学"
         )
         assert before_math["latest_score"] == 90
-        assert before["target_gaps"] == []
+        assert len(before["target_gaps"]) == 1
+        assert before["target_gaps"][0]["subject"] == "数学"
+        assert before["target_gaps"][0]["gap"] == -15
 
         deleted = client.delete(f"/api/scores/{latest.json()['id']}")
         assert deleted.status_code == 204

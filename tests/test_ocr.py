@@ -201,3 +201,45 @@ def test_preview_pdf_ocr_reports_tesseract_execution_error_separately(monkeypatc
     monkeypatch.setattr(ocr.pytesseract, "image_to_string", execution_error)
     with pytest.raises(RuntimeError, match="TesseractでOCRを実行できませんでした"):
         ocr.preview_pdf_ocr(make_pdf())
+
+
+
+def test_ocr_confirm_keeps_high_school_and_university_scores_isolated(tmp_path, monkeypatch):
+    with make_client(tmp_path, monkeypatch) as client:
+        score = {
+            "date": "2026-12-01",
+            "exam_name": "受験モード分離確認",
+            "exam_type": "模試",
+            "subject": "英語",
+            "score": 78,
+            "max_score": 100,
+        }
+
+        high_school_saved = client.post(
+            "/api/import/ocr-confirm",
+            json={"scores": [score]},
+        )
+        assert high_school_saved.status_code == 200
+        assert high_school_saved.json() == {"imported": 1, "duplicates": 0}
+        high_school_rows = client.get("/api/scores").json()
+        assert len(high_school_rows) == 1
+        high_school_id = high_school_rows[0]["id"]
+
+        university_headers = {"X-Exam-Mode": "university"}
+        assert client.get("/api/scores", headers=university_headers).json() == []
+
+        university_saved = client.post(
+            "/api/import/ocr-confirm",
+            headers=university_headers,
+            json={"scores": [score]},
+        )
+        assert university_saved.status_code == 200
+        assert university_saved.json() == {"imported": 1, "duplicates": 0}
+        university_rows = client.get(
+            "/api/scores",
+            headers=university_headers,
+        ).json()
+        assert len(university_rows) == 1
+        assert university_rows[0]["id"] != high_school_id
+
+        assert client.get("/api/scores").json() == high_school_rows

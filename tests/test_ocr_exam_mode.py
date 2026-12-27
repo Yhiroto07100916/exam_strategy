@@ -40,13 +40,13 @@ def test_ocr_preview_endpoint_passes_selected_exam_mode(tmp_path, monkeypatch):
 
 
 def test_ocr_candidate_parser_uses_exam_mode_specific_subject_aliases():
-    text = ["数学ⅠA 72/100"]
+    text = ["情報Ⅰ 72/100"]
 
     high_school_candidates = ocr.parse_ocr_candidates(text, mode="high_school")
     university_candidates = ocr.parse_ocr_candidates(text, mode="university")
 
     assert high_school_candidates == []
     assert len(university_candidates) == 1
-    assert university_candidates[0]["subject"] == "数学IA"
+    assert university_candidates[0]["subject"] == "情報I"
     assert university_candidates[0]["score_candidate"] == 72
     assert university_candidates[0]["max_score_candidate"] == 100

@@ -71,7 +71,7 @@ def parse_ocr_candidates(
             position, _, subject_alias, subject = min(matches)
             subject_text = normalized[position + len(subject_alias):]
             fractions = re.findall(
-                r"(?<!\d)(\d{1,3})\s*/\s*(\d{1,3})(?!\d)",
+                r"(?<![\d+\-−])(\d{1,3})\s*/\s*(\d{1,3})(?!\d)",
                 subject_text,
             )
             if fractions:
@@ -98,6 +98,7 @@ def parse_ocr_candidates(
                 "ocr_text": normalized,
             })
     return candidates
+
 
 def preview_pdf_ocr(content: bytes, mode: str = "high_school") -> dict[str, Any]:
     if len(content) > MAX_PDF_BYTES:

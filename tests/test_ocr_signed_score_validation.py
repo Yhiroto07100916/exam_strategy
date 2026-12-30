@@ -10,6 +10,12 @@ import api.ocr as ocr
         "数学 +5/100",
         "数学 80/-100",
         "数学 80/+100",
+        "数学 - 5/100",
+        "数学 + 5/100",
+        "数学 80/- 100",
+        "数学 80/+ 100",
+        "数学 − 5/100",
+        "数学 80/− 100",
     ],
 )
 def test_ocr_parser_rejects_signed_score_fractions(line):

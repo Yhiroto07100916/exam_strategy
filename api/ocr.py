@@ -86,12 +86,15 @@ def parse_ocr_candidates(
                 score = int(fractions[0][0])
                 maximum = int(fractions[0][1])
             else:
-                standalone_numbers = re.findall(
-                    r"(?<!\d)(\d{1,3})(?!\d)", subject_text
+                standalone_numbers = list(
+                    re.finditer(r"(?<!\d)(\d{1,3})(?!\d)", subject_text)
                 )
                 if len(standalone_numbers) != 1:
                     continue
-                score = int(standalone_numbers[0])
+                number = standalone_numbers[0]
+                if re.search(r"[+\-−]\s*$", subject_text[:number.start(1)]):
+                    continue
+                score = int(number.group(1))
                 maximum = 100
 
             if maximum <= 0 or score > maximum:

@@ -77,9 +77,9 @@ def parse_ocr_candidates(
             ):
                 score_prefix = subject_text[:fraction.start(1)]
                 maximum_prefix = subject_text[:fraction.start(2)]
-                if re.search(r"[+\-−]\s*$", score_prefix):
+                if re.search(r"[+＋\-−－]\s*$", score_prefix):
                     continue
-                if re.search(r"[+\-−]\s*$", maximum_prefix):
+                if re.search(r"[+＋\-−－]\s*$", maximum_prefix):
                     continue
                 fractions.append((fraction.group(1), fraction.group(2)))
             if fractions:
@@ -92,7 +92,7 @@ def parse_ocr_candidates(
                 if len(standalone_numbers) != 1:
                     continue
                 number = standalone_numbers[0]
-                if re.search(r"[+\-−]\s*$", subject_text[:number.start(1)]):
+                if re.search(r"[+＋\-−－]\s*$", subject_text[:number.start(1)]):
                     continue
                 score = int(number.group(1))
                 maximum = 100

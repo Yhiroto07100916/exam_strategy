@@ -70,20 +70,31 @@ def parse_ocr_candidates(
                 continue
             position, _, subject_alias, subject = min(matches)
             subject_text = normalized[position + len(subject_alias):]
-            fractions = re.findall(
+            fractions = []
+            for fraction in re.finditer(
                 r"(?<!\d)(\d{1,3})\s*/\s*(\d{1,3})(?!\d)",
                 subject_text,
-            )
+            ):
+                score_prefix = subject_text[:fraction.start(1)]
+                maximum_prefix = subject_text[:fraction.start(2)]
+                if re.search(r"[+＋\-−－]\s*$", score_prefix):
+                    continue
+                if re.search(r"[+＋\-−－]\s*$", maximum_prefix):
+                    continue
+                fractions.append((fraction.group(1), fraction.group(2)))
             if fractions:
                 score = int(fractions[0][0])
                 maximum = int(fractions[0][1])
             else:
-                standalone_numbers = re.findall(
-                    r"(?<!\d)(\d{1,3})(?!\d)", subject_text
+                standalone_numbers = list(
+                    re.finditer(r"(?<!\d)(\d{1,3})(?!\d)", subject_text)
                 )
                 if len(standalone_numbers) != 1:
                     continue
-                score = int(standalone_numbers[0])
+                number = standalone_numbers[0]
+                if re.search(r"[+＋\-−－]\s*$", subject_text[:number.start(1)]):
+                    continue
+                score = int(number.group(1))
                 maximum = 100
 
             if maximum <= 0 or score > maximum:
@@ -98,6 +109,7 @@ def parse_ocr_candidates(
                 "ocr_text": normalized,
             })
     return candidates
+
 
 def preview_pdf_ocr(content: bytes, mode: str = "high_school") -> dict[str, Any]:
     if len(content) > MAX_PDF_BYTES:
